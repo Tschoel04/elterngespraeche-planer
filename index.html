@@ -1,0 +1,1907 @@
+<title>Elterngesprächs-Planer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --ink: #1b211d;
+    --paper: #eef1ec;
+    --paper-raised: #ffffff;
+    --accent: #2f6b52;
+    --accent-strong: #234f3d;
+    --moss: #3f7a53;
+    --moss-bg: #e2efe4;
+    --rust: #a8432e;
+    --rust-bg: #f6e4de;
+    --line: #d3d8cf;
+    --line-strong: #b7bfb2;
+    --muted: #5d665c;
+    --shadow: 0 1px 2px rgba(27, 33, 29, 0.06), 0 8px 24px -12px rgba(27, 33, 29, 0.18);
+  }
+
+  :root[data-theme="dark"] {
+    --ink: #e9ece6;
+    --paper: #141b17;
+    --paper-raised: #1b2420;
+    --accent: #59a680;
+    --accent-strong: #7fc79a;
+    --moss: #7fc79a;
+    --moss-bg: #1d3327;
+    --rust: #e2937c;
+    --rust-bg: #3c261f;
+    --line: #2b3a32;
+    --line-strong: #3c4d43;
+    --muted: #9caa9e;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -14px rgba(0, 0, 0, 0.5);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #e9ece6;
+      --paper: #141b17;
+      --paper-raised: #1b2420;
+      --accent: #59a680;
+      --accent-strong: #7fc79a;
+      --moss: #7fc79a;
+      --moss-bg: #1d3327;
+      --rust: #e2937c;
+      --rust-bg: #3c261f;
+      --line: #2b3a32;
+      --line-strong: #3c4d43;
+      --muted: #9caa9e;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -14px rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    padding: 1.5rem 1rem 4rem;
+  }
+
+  .app { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+
+  /* ---------- Header / gauge ---------- */
+  .board-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 1.1rem 1.5rem;
+    box-shadow: var(--shadow);
+  }
+
+  .eyebrow {
+    margin: 0 0 0.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .event-name-input {
+    font-family: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    padding: 0.15rem 0.4rem;
+    border-radius: 8px;
+    min-width: 260px;
+  }
+  .event-name-input:hover, .event-name-input:focus { border-color: var(--line-strong); background: var(--paper); }
+
+  .board-header__meta { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.87rem; }
+
+  .gauge { min-width: 170px; text-align: right; }
+
+  .gauge__value {
+    font-family: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 1.9rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gauge__slash { color: var(--muted); font-weight: 400; padding: 0 0.1em; }
+
+  .gauge__label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-top: 0.1rem;
+  }
+
+  .gauge__bar {
+    margin-top: 0.5rem;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+  }
+
+  .gauge__fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .gauge__fill.gauge__fill--luecke { background: var(--rust); }
+  .gauge__fill.gauge__fill--offen { background: var(--line-strong); }
+
+  /* ---------- Layout ---------- */
+  .layout { display: flex; flex-direction: column; gap: 1.25rem; }
+
+  .toolbar-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+  @media (max-width: 760px) { .toolbar-row { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 1.1rem 1.25rem 1.3rem;
+    box-shadow: var(--shadow);
+  }
+
+  .panel h2 {
+    margin: 0 0 0.85rem;
+    font-family: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .count-badge {
+    background: var(--line);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 0.05rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .panel-header-controls {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: 0.85rem;
+    flex-wrap: wrap;
+  }
+  .panel-header-controls label {
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .panel-header-controls input[type="number"] { width: 62px; padding: 0.35rem 0.5rem; }
+
+  /* ---------- Forms ---------- */
+  .form-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
+
+  .field { display: flex; flex-direction: column; gap: 0.3rem; }
+  .field--grow { flex: 1; min-width: 160px; }
+
+  .time-select-row { display: flex; align-items: center; gap: 0.25rem; }
+  .time-select-row .colon { font-weight: 700; color: var(--muted); }
+
+  label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  input, select, textarea {
+    font: inherit;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    width: 100%;
+  }
+  select { cursor: pointer; }
+  textarea { resize: vertical; }
+
+  /* ---------- Vorlagen-Editor (Vorschau im Druck-Layout) ---------- */
+  .editor-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: rgba(40, 46, 42, 0.92);
+    display: flex;
+    flex-direction: column;
+  }
+  .editor-overlay[hidden] { display: none; }
+  .editor-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.7rem 1rem;
+    background: var(--paper-raised);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+  .editor-toolbar__titel {
+    font-family: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--muted);
+  }
+  .editor-toolbar__hinweis { font-size: 0.82rem; color: var(--muted); }
+  .editor-toolbar__aktionen { margin-left: auto; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .editor-flaeche { flex: 1; overflow: auto; padding: 1.5rem 1rem 3rem; }
+  /* Das Blatt: bewusst immer weiss/schwarz, exakt wie das Druck-Dokument. */
+  .editor-blatt {
+    background: #fff;
+    color: #000;
+    font-family: Arial, Helvetica, sans-serif;
+    width: min(720px, 100%);
+    margin: 0 auto 1.5rem;
+    padding: 48px 56px;
+    box-sizing: border-box;
+    border-radius: 3px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+  }
+  .editor-blatt h1 { font-size: 20px; margin: 0 0 2px; font-family: inherit; color: #000; }
+  .editor-blatt .untertitel { margin: 0 0 18px; color: #333; }
+  .editor-blatt .feld { font-size: 16px; margin-bottom: 14px; }
+  .editor-blatt h2 {
+    font-size: 15px; border-bottom: 1px solid #000; padding-bottom: 3px; margin: 18px 0 6px;
+    font-family: inherit; color: #000; text-transform: none; letter-spacing: normal; display: block;
+  }
+  .editor-blatt .zeile { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 15px; }
+  .editor-blatt .box { display: inline-block; width: 15px; height: 15px; border: 1.6px solid #000; flex-shrink: 0; }
+  .editor-blatt .fuss { margin-top: 28px; font-size: 13px; color: #333; }
+  .editor-blatt .terminbox { border: 2px solid #000; padding: 14px 20px; margin: 16px 0; display: inline-block; }
+  .editor-blatt .gross { font-size: 19px; font-weight: 700; }
+  .editor-blatt .platzhalter { background: #e8e8e8; border-radius: 3px; padding: 0 4px; }
+  .editor-blatt [contenteditable] {
+    outline: 1.5px dashed #b99a2e;
+    outline-offset: 3px;
+    border-radius: 2px;
+    background: #fffbe8;
+    cursor: text;
+    min-height: 1em;
+  }
+  .editor-blatt [contenteditable]:focus { outline: 2px solid #2f6b52; background: #fff; }
+  .editor-blatt [contenteditable] p { margin: 0 0 1em; }
+  .editor-blatt [contenteditable] p:last-child { margin-bottom: 0; }
+  .editor-blatt-label {
+    width: min(720px, 100%);
+    margin: 0 auto 0.4rem;
+    color: #dfe5e0;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+
+  input:focus-visible, select:focus-visible, button:focus-visible, .icon-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button {
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.9rem;
+    border: none;
+    border-radius: 8px;
+    padding: 0.55rem 0.9rem;
+    background: var(--accent);
+    color: #fdfdfb;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  button:hover { background: var(--accent-strong); }
+
+  button.ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line-strong);
+  }
+  button.ghost:hover { background: var(--line); color: var(--ink); }
+
+  .hint { font-size: 0.8rem; color: var(--muted); margin: 0.6rem 0 0; }
+
+  .error-box {
+    font-size: 0.85rem;
+    color: var(--rust);
+    background: var(--rust-bg);
+    border: 1px solid var(--rust);
+    border-radius: 8px;
+    padding: 0.5rem 0.7rem;
+    display: none;
+    margin-top: 0.6rem;
+  }
+  .error-box.visible { display: block; }
+  .error-box.info { color: var(--muted); background: var(--paper); border-color: var(--line-strong); }
+  .error-box ul { margin: 0; padding-left: 1.1rem; }
+
+  .summary-box {
+    display: none;
+    margin: 0 0 0.75rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    background: var(--moss-bg);
+    color: var(--moss);
+    border: 1px solid var(--moss);
+  }
+  .summary-box.visible { display: block; }
+  .summary-box.warn { background: var(--rust-bg); color: var(--rust); border-color: var(--rust); }
+
+  .print-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line);
+  }
+  .print-actions .gruppe-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-right: 0.2rem;
+    white-space: nowrap;
+  }
+  .print-actions .trenner { width: 1px; height: 1.6rem; background: var(--line-strong); margin: 0 0.5rem; }
+
+  /* ---------- Druck-Overlay (für eingebettete Umgebung, z.B. claude.ai) ---------- */
+  .druck-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 25, 22, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    z-index: 50;
+  }
+  .druck-overlay__panel {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    width: min(860px, 100%);
+    height: min(85vh, 900px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .druck-overlay__kopf {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem 1.1rem;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .druck-overlay__titel { font-weight: 700; }
+  .druck-overlay__aktionen { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+  .druck-overlay__aktionen a {
+    display: inline-block;
+    font-weight: 600;
+    font-size: 0.9rem;
+    border-radius: 8px;
+    padding: 0.55rem 0.9rem;
+    background: var(--accent);
+    color: #fdfdfb;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .druck-overlay__aktionen a:hover { background: var(--accent-strong); }
+  .druck-overlay__aktionen a.ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line-strong);
+  }
+  .druck-overlay__aktionen a.ghost:hover { background: var(--line); color: var(--ink); }
+  .druck-overlay__hinweis {
+    padding: 0.5rem 1.1rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+  }
+  .druck-overlay__vorschau {
+    flex: 1;
+    border: 0;
+    width: 100%;
+    background: #fff;
+  }
+
+  /* ---------- Matrix (Verfügbarkeits-Tabelle) ---------- */
+  .matrix-scroll {
+    overflow: auto;
+    max-height: 62vh;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  table.matrix { border-collapse: separate; border-spacing: 0; width: 100%; }
+
+  table.matrix th, table.matrix td {
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    padding: 0.4rem 0.55rem;
+    white-space: nowrap;
+  }
+
+  table.matrix thead th {
+    position: sticky;
+    top: 0;
+    background: var(--paper-raised);
+    z-index: 2;
+    font-weight: 700;
+    color: var(--ink);
+    text-align: center;
+  }
+
+  table.matrix thead tr:first-child th {
+    font-family: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+  }
+
+  table.matrix thead tr:last-child th {
+    top: 2.15rem;
+    font-family: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th.matrix__corner {
+    position: sticky;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    background: var(--paper-raised);
+    text-align: left !important;
+    vertical-align: bottom;
+  }
+
+  td.matrix__name {
+    position: sticky;
+    left: 0;
+    background: var(--paper-raised);
+    z-index: 1;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .matrix__name-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  td.matrix__cell { text-align: center; }
+
+  .terminhead__remove {
+    display: block;
+    margin: 0.15rem auto 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.7rem;
+    padding: 0.05rem 0.3rem;
+    border-radius: 6px;
+  }
+  .terminhead__remove:hover { background: var(--rust-bg); color: var(--rust); }
+
+  input[type="checkbox"] {
+    width: 1.15rem;
+    height: 1.15rem;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .icon-btn {
+    font: inherit;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 0.1rem 0.35rem;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover { background: var(--rust-bg); color: var(--rust); }
+
+  .empty-state { color: var(--muted); font-size: 0.9rem; padding: 0.5rem 0; }
+
+  /* ---------- Stundenplan table ---------- */
+  .table-scroll { overflow-x: auto; }
+
+  table.plan { width: 100%; border-collapse: collapse; }
+
+  table.plan th {
+    text-align: left;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    padding: 0.3rem 0.6rem;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  table.plan td {
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  table.plan tr.plan-row--frei td { color: var(--muted); font-style: italic; }
+  table.plan tr:last-child td { border-bottom: none; }
+
+  td.time-cell {
+    font-family: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .status-chip {
+    font-size: 0.72rem;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 0.08rem 0.5rem;
+    white-space: nowrap;
+  }
+  .status-chip--ok { background: var(--moss-bg); color: var(--moss); }
+  .status-chip--frei { background: var(--line); color: var(--muted); }
+
+  /* ---------- Conflict list ---------- */
+  .conflict-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+  .conflict-list li {
+    padding: 0.5rem 0.65rem;
+    background: var(--rust-bg);
+    border-radius: 8px;
+    font-size: 0.88rem;
+  }
+  .conflict-list li strong { color: var(--rust); }
+  .conflict-list .reason { color: var(--muted); font-size: 0.82rem; display: block; margin-top: 0.15rem; }
+
+  /* ---------- Footer ---------- */
+  .disclaimer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .footer-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+
+<div class="app">
+  <header class="board-header">
+    <div>
+      <p class="eyebrow">Elterngesprächs-Planer</p>
+      <div>
+        <input id="event-name-input" class="event-name-input" type="text" aria-label="Name der Veranstaltung" />
+      </div>
+      <p class="board-header__meta" id="event-meta">—</p>
+    </div>
+    <div class="gauge" aria-live="polite">
+      <div class="gauge__value"><span id="gauge-used">–</span><span class="gauge__slash">/</span><span id="gauge-max">0</span></div>
+      <div class="gauge__label">SuS verplant</div>
+      <div class="gauge__bar"><div class="gauge__fill" id="gauge-fill"></div></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="toolbar-row">
+      <section class="panel">
+        <h2>Neuer Termin</h2>
+        <div class="error-box" id="termin-error"></div>
+        <form id="termin-form" class="form-row">
+          <div class="field">
+            <label for="termin-datum">Datum</label>
+            <input id="termin-datum" name="datum" type="date" required="required" />
+          </div>
+          <div class="field">
+            <label for="termin-stunde">Von</label>
+            <div class="time-select-row">
+              <select id="termin-stunde" name="stunde" aria-label="Stunde"></select>
+              <span class="colon">:</span>
+              <select id="termin-minute" name="minute" aria-label="Minute (nur 15-Minuten-Schritte)">
+                <option value="00">00</option>
+                <option value="15">15</option>
+                <option value="30">30</option>
+                <option value="45">45</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="termin-dauer">Dauer</label>
+            <select id="termin-dauer" name="dauer" required="required">
+              <option value="15">15 Min</option>
+              <option value="30" selected="selected">30 Min</option>
+              <option value="45">45 Min</option>
+              <option value="60">60 Min</option>
+            </select>
+          </div>
+          <button type="submit">Termin hinzufügen</button>
+        </form>
+        <p class="hint">Minuten nur in 15er-Schritten (00 / 15 / 30 / 45). Beliebig viele Zeitfenster pro Datum, auch mit Pausen dazwischen.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Neue/r SuS</h2>
+        <div class="error-box" id="schueler-error"></div>
+        <form id="schueler-form" class="form-row">
+          <div class="field field--grow">
+            <label for="schueler-name">Name</label>
+            <input id="schueler-name" name="name" type="text" placeholder="z. B. Anna Muster" required="required" />
+          </div>
+          <button type="submit">SuS hinzufügen</button>
+        </form>
+        <p class="hint">Wird als neue Zeile in der Tabelle unten ergänzt.</p>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2>
+        Verfügbarkeit <span class="count-badge" id="matrix-summary">0 SuS × 0 Termine</span>
+        <span class="panel-header-controls">
+          <button type="button" class="ghost" id="print-btn">Merkblatt drucken</button>
+          <button type="button" class="ghost" id="download-btn">Merkblatt als Datei</button>
+          <button type="button" class="ghost" id="merkblatt-texte-btn">Vorlage bearbeiten</button>
+        </span>
+      </h2>
+      <div class="error-box" id="merkblatt-error"></div>
+      <p class="hint" style="margin-top:0;margin-bottom:0.75rem;">Kreuz setzen = diese Person könnte an diesem Termin. Erste Spalte und Kopfzeile bleiben beim Scrollen sichtbar. Beim Drucken öffnet sich je nach Umgebung ein neuer Tab – dort auf «Drucken» klicken. Klappt gar nichts, nutze «als Datei» und drucke die heruntergeladene Datei im Browser.</p>
+      <div class="matrix-scroll">
+        <table class="matrix" id="matrix-table"></table>
+      </div>
+    </section>
+
+    <div class="editor-overlay" id="editor-overlay" hidden>
+      <div class="editor-toolbar">
+        <span class="editor-toolbar__titel" id="editor-titel">Vorlage bearbeiten</span>
+        <span class="editor-toolbar__hinweis">Gestrichelt markierte Bereiche anklicken und Text direkt ändern – so sieht es später gedruckt aus. Leerzeile (2× Enter) = neuer Absatz.</span>
+        <span class="editor-toolbar__aktionen">
+          <button type="button" class="ghost" id="editor-reset-btn">Standardtexte</button>
+          <button type="button" class="ghost" id="editor-abbrechen-btn">Abbrechen</button>
+          <button type="button" id="editor-speichern-btn">Speichern &amp; schliessen</button>
+        </span>
+      </div>
+      <div class="editor-flaeche" id="editor-flaeche"></div>
+    </div>
+
+    <section class="panel">
+      <h2>
+        Stundenplan
+        <span class="panel-header-controls">
+          <label for="max-pro-tag">Max. Termine/Tag</label>
+          <input id="max-pro-tag" type="number" min="1" />
+          <button type="button" id="berechnen-btn">Termine berechnen</button>
+        </span>
+      </h2>
+      <div class="summary-box" id="result-summary"></div>
+      <div class="error-box info" id="stale-banner">Änderungen seit der letzten Berechnung – klicke "Termine berechnen" erneut, um den Stundenplan zu aktualisieren.</div>
+      <div class="table-scroll">
+        <table class="plan">
+          <thead><tr><th>Datum</th><th>Zeit</th><th>SuS</th><th></th></tr></thead>
+          <tbody id="plan-body"></tbody>
+        </table>
+      </div>
+      <div class="error-box" id="plan-print-error"></div>
+      <div class="print-actions">
+        <span class="gruppe-label">Für die SuS:</span>
+        <button type="button" class="ghost" id="best-print-btn">Bestätigungs-Blätter drucken</button>
+        <button type="button" class="ghost" id="best-download-btn">als Datei</button>
+        <button type="button" class="ghost" id="bestaetigung-texte-btn">Vorlage bearbeiten</button>
+        <span class="trenner" aria-hidden="true"></span>
+        <span class="gruppe-label">Für mich (LP):</span>
+        <button type="button" class="ghost" id="uebersicht-print-btn">Übersichtsplan drucken</button>
+        <button type="button" class="ghost" id="uebersicht-download-btn">als Datei</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Nicht verplant / manuell zu prüfen</h2>
+      <ul class="conflict-list" id="conflict-list"></ul>
+    </section>
+  </div>
+
+  <footer class="disclaimer">
+    <span>Deine Daten (Termine, SuS, Kreuze) bleiben in diesem Browser gespeichert und sind beim nächsten Öffnen wieder da.</span>
+    <div class="footer-buttons">
+      <button type="button" class="ghost" id="export-btn">Daten exportieren (JSON)</button>
+      <button type="button" class="ghost" id="import-btn">Daten importieren</button>
+      <button type="button" class="ghost" id="reset-btn">Auf Beispieldaten zurücksetzen</button>
+    </div>
+    <input type="file" id="import-input" accept="application/json,.json" style="display:none" />
+    <span id="daten-status" class="hint"></span>
+  </footer>
+</div>
+
+<script>
+  const STORAGE_KEY = "elterngespraeche-planer:v4";
+
+  const STANDARD_TEXTE = {
+    merkblattVor: "Bitte kreuzen Sie alle Termine an, die für Sie möglich wären. Mehrere Kreuze erhöhen die Chance auf einen passenden Termin:",
+    merkblattNach: "Bitte dieses Blatt ausgefüllt dem Kind wieder mitgeben. Vielen Dank!",
+    bestaetigungVor: "Liebe Eltern\n\ngerne bestätigen wir Ihnen den Termin für das Elterngespräch:",
+    bestaetigungNach: "Bitte melden Sie sich frühzeitig, falls Sie den Termin nicht wahrnehmen können.",
+    bestaetigungAbsage: "Liebe Eltern\n\nleider konnte aus den angegebenen Zeiten noch kein Termin vergeben werden. Wir kommen für eine individuelle Terminvereinbarung auf Sie zu.",
+    lehrpersonName: "Die Klassenlehrperson"
+  };
+
+  // Ergänzt fehlende/neue Textfelder in einem geladenen oder importierten
+  // Zustand, ohne bereits individuell angepasste Texte zu überschreiben.
+  function ergaenzeStandardTexte(obj) {
+    obj.texte = { ...STANDARD_TEXTE, ...(obj.texte || {}) };
+    return obj;
+  }
+
+  const BEISPIEL_DATEN = {
+    event: { name: "Elterngespräche Herbst 2026 - Klasse 4b" },
+    maxProTag: 6,
+    texte: { ...STANDARD_TEXTE },
+    termine: [
+      { id: "t1", datum: "2026-08-12", start: "15:15", ende: "15:45" },
+      { id: "t2", datum: "2026-08-12", start: "16:00", ende: "16:30" },
+      { id: "t3", datum: "2026-08-12", start: "16:30", ende: "17:00" },
+      { id: "t4", datum: "2026-08-13", start: "12:00", ende: "12:30" },
+      { id: "t5", datum: "2026-08-13", start: "12:30", ende: "13:00" }
+    ],
+    schueler: ["Anna Muster", "Ben Keller", "Chiara Weber", "David Frei", "Elena Huber", "Farah Nowak", "Giulia Rossi"],
+    verfuegbarkeit: {
+      "Anna Muster": ["t1"],
+      "Ben Keller": ["t1", "t3"],
+      "Chiara Weber": ["t2", "t3"],
+      "David Frei": ["t3"],
+      "Elena Huber": ["t4", "t5"],
+      "Farah Nowak": ["t4"],
+      "Giulia Rossi": ["t4"]
+    }
+  };
+
+  let state = ladeState();
+  let letztesErgebnis = null;
+  let ergebnisIstAktuell = false;
+
+  function ladeState() {
+    try {
+      const roh = localStorage.getItem(STORAGE_KEY);
+      if (!roh) return structuredClone(BEISPIEL_DATEN);
+      const geparst = JSON.parse(roh);
+      if (!geparst.event || !geparst.termine || !geparst.schueler || !geparst.verfuegbarkeit) throw new Error("unvollständig");
+      if (typeof geparst.maxProTag !== "number") geparst.maxProTag = BEISPIEL_DATEN.maxProTag;
+      return ergaenzeStandardTexte(geparst);
+    } catch (e) {
+      return structuredClone(BEISPIEL_DATEN);
+    }
+  }
+
+  function speichereState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function neueTerminId() {
+    return "t-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  }
+
+  // Wandelt frei eingegebenen Text (Leerzeile = Absatz) in escaptes HTML um.
+  function absaetze(text) {
+    return String(text || "")
+      .split(/\n{2,}/)
+      .map((abschnitt) => `<p>${escapeHtml(abschnitt).replace(/\n/g, "<br>")}</p>`)
+      .join("");
+  }
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function formatiereDatum(iso) {
+    if (!iso) return "";
+    const [jahr, monat, tag] = iso.split("-");
+    if (!jahr || !monat || !tag) return iso;
+    return `${tag}.${monat}.${jahr}`;
+  }
+
+  function addiereMinuten(zeit, minuten) {
+    const [h, m] = zeit.split(":").map(Number);
+    const gesamt = h * 60 + m + minuten;
+    const hh = Math.floor(gesamt / 60).toString().padStart(2, "0");
+    const mm = (gesamt % 60).toString().padStart(2, "0");
+    return `${hh}:${mm}`;
+  }
+
+  // === ALGO-START ===
+  // Zuteilungs-Algorithmus mit drei Prioritäten (in dieser Reihenfolge):
+  //   1. So viele SuS wie möglich erhalten einen ANGEKREUZTEN Termin.
+  //      Das Min-Cost-Max-Flow-Matching probiert alle Umverteilungen durch
+  //      und findet beweisbar die maximale Anzahl - SuS mit wenigen Kreuzen
+  //      werden dadurch automatisch zuerst berücksichtigt, denn wer viele
+  //      Kreuze hat, kann ausweichen. Niemand wird auf einen Termin ohne
+  //      Kreuz gesetzt.
+  //   2. So wenige Tage wie möglich für die Lehrperson: Tage werden per
+  //      Greedy-Ausschluss deaktiviert, solange die maximale Anzahl aus
+  //      Priorität 1 dadurch nicht sinkt. Sonst würde z.B. lieber an zwei
+  //      Tagen je ein einzelner Termin stehen, obwohl beide SuS auch an
+  //      einem gemeinsamen Tag Platz gehabt hätten.
+  //   3. Innerhalb der übrig gebliebenen Tage möglichst wenige Lücken für
+  //      die Lehrperson: zwei Packungs-Varianten (früh/spät) plus lokale
+  //      Verbesserung; die Variante mit den wenigsten Lücken gewinnt. Am
+  //      Schluss wird das Ergebnis nachgeprüft.
+
+  function sortiereTermineChronologisch(termine) {
+    return [...termine].sort((a, b) => {
+      if (a.datum !== b.datum) return a.datum < b.datum ? -1 : 1;
+      if (a.start !== b.start) return a.start < b.start ? -1 : 1;
+      return 0;
+    });
+  }
+
+  function gruppiereNachDatum(termineSortiert) {
+    const map = new Map();
+    for (const t of termineSortiert) {
+      if (!map.has(t.datum)) map.set(t.datum, []);
+      map.get(t.datum).push(t);
+    }
+    return [...map.values()];
+  }
+
+  // Lücken = freie Slots, die zwischen dem ersten und letzten belegten
+  // Termin eines Tages eingeklemmt sind (Wartezeit für die Lehrperson).
+  function zaehleLuecken(termineSortiert, terminZuName) {
+    let gesamt = 0;
+    for (const gruppe of gruppiereNachDatum(termineSortiert)) {
+      const belegte = [];
+      gruppe.forEach((t, i) => { if (terminZuName.has(t.id)) belegte.push(i); });
+      if (belegte.length > 1) {
+        gesamt += (belegte[belegte.length - 1] - belegte[0] + 1) - belegte.length;
+      }
+    }
+    return gesamt;
+  }
+
+  // Min-Cost-Max-Flow (sukzessive kürzeste Wege mit Bellman-Ford).
+  // Netz: Quelle -> SuS -> Termin -> Tag -> Senke. Die Tag->Senke-Kapazität
+  // setzt das Tageslimit strikt durch. Die Kostenfunktion steuert nur, WELCHE
+  // der gleich vielen Zuteilungen bevorzugt wird (früh/spät packen).
+  function minCostMatching(schuelerListe, kandidaten, termineSortiert, maxProTag, kostenProSlot, ausgeschlosseneTage) {
+    ausgeschlosseneTage = ausgeschlosseneTage || new Set();
+    const S = schuelerListe.length;
+    const T = termineSortiert.length;
+    const tage = [...new Set(termineSortiert.map((t) => t.datum))];
+    const D = tage.length;
+    const tagIndex = new Map(tage.map((d, i) => [d, i]));
+    const slotIndex = new Map(termineSortiert.map((t, i) => [t.id, i]));
+    const N = 2 + S + T + D;
+    const quelle = 0;
+    const senke = N - 1;
+    const graph = Array.from({ length: N }, () => []);
+
+    function addEdge(u, v, cap, cost) {
+      graph[u].push({ to: v, cap, cost, flow: 0, rev: graph[v].length });
+      graph[v].push({ to: u, cap: 0, cost: -cost, flow: 0, rev: graph[u].length - 1 });
+    }
+
+    const knotenSchueler = (i) => 1 + i;
+    const knotenSlot = (j) => 1 + S + j;
+    const knotenTag = (d) => 1 + S + T + d;
+
+    // SuS mit WENIGEN Kreuzen werden bevorzugt verplant: ihr "Eintrittspreis"
+    // ins Matching ist tiefer. Das Gewicht ist so gross gewählt, dass diese
+    // Bevorzugung immer Vorrang vor der Slot-Position (Lücken-Packung) hat.
+    // Muss dennoch jemand übrig bleiben, trifft es die flexibelste Person.
+    const gewicht = S * T + 1;
+    schuelerListe.forEach((name, i) =>
+      addEdge(quelle, knotenSchueler(i), 1, (kandidaten.get(name) || []).length * gewicht)
+    );
+    termineSortiert.forEach((t, j) => addEdge(knotenSlot(j), knotenTag(tagIndex.get(t.datum)), 1, 0));
+    // Ausgeschlossene Tage erhalten Kapazität 0 zur Senke - so bleiben sie bei
+    // der Tages-Konsolidierung (Priorität 2) komplett ungenutzt.
+    tage.forEach((datum, d) => addEdge(knotenTag(d), senke, ausgeschlosseneTage.has(datum) ? 0 : maxProTag, 0));
+    schuelerListe.forEach((name, i) => {
+      for (const terminId of (kandidaten.get(name) || [])) {
+        const j = slotIndex.get(terminId);
+        if (j === undefined) continue;
+        addEdge(knotenSchueler(i), knotenSlot(j), 1, kostenProSlot(terminId));
+      }
+    });
+
+    while (true) {
+      const dist = new Array(N).fill(Infinity);
+      const vorgaenger = new Array(N).fill(null);
+      dist[quelle] = 0;
+      for (let runde = 0; runde < N; runde++) {
+        let veraendert = false;
+        for (let u = 0; u < N; u++) {
+          if (!isFinite(dist[u])) continue;
+          for (const e of graph[u]) {
+            if (e.cap - e.flow > 0 && dist[u] + e.cost < dist[e.to]) {
+              dist[e.to] = dist[u] + e.cost;
+              vorgaenger[e.to] = { u, e };
+              veraendert = true;
+            }
+          }
+        }
+        if (!veraendert) break;
+      }
+      if (!isFinite(dist[senke])) break;
+      let v = senke;
+      while (v !== quelle) {
+        const { u, e } = vorgaenger[v];
+        e.flow += 1;
+        graph[e.to][e.rev].flow -= 1;
+        v = u;
+      }
+    }
+
+    const terminZuName = new Map();
+    schuelerListe.forEach((name, i) => {
+      for (const e of graph[knotenSchueler(i)]) {
+        if (e.flow > 0 && e.to >= 1 + S && e.to < 1 + S + T) {
+          terminZuName.set(termineSortiert[e.to - 1 - S].id, name);
+        }
+      }
+    });
+    return terminZuName;
+  }
+
+  // Lokale Verbesserung: verschiebt einzelne SuS auf freie Wunsch-Slots,
+  // solange das die Gesamtzahl der Lücken senkt. Die Anzahl verplanter SuS
+  // bleibt dabei garantiert unverändert; das Tageslimit wird respektiert.
+  function verbessereLuecken(termineSortiert, terminZuName, kandidaten, maxProTag, ausgeschlosseneTage) {
+    ausgeschlosseneTage = ausgeschlosseneTage || new Set();
+    const terminNachId = new Map(termineSortiert.map((t) => [t.id, t]));
+
+    function belegtProTag() {
+      const zaehler = {};
+      for (const terminId of terminZuName.keys()) {
+        const datum = terminNachId.get(terminId).datum;
+        zaehler[datum] = (zaehler[datum] || 0) + 1;
+      }
+      return zaehler;
+    }
+
+    let besteLuecken = zaehleLuecken(termineSortiert, terminZuName);
+    let verbessert = true;
+    let schutz = 0;
+    while (verbessert && schutz++ < 500) {
+      verbessert = false;
+      for (const [terminId, name] of [...terminZuName.entries()]) {
+        for (const ziel of (kandidaten.get(name) || [])) {
+          if (ziel === terminId || terminZuName.has(ziel) || !terminNachId.has(ziel)) continue;
+          const startDatum = terminNachId.get(terminId).datum;
+          const zielDatum = terminNachId.get(ziel).datum;
+          if (zielDatum !== startDatum) {
+            if (ausgeschlosseneTage.has(zielDatum)) continue;
+            const zaehler = belegtProTag();
+            if ((zaehler[zielDatum] || 0) >= maxProTag) continue;
+          }
+          terminZuName.delete(terminId);
+          terminZuName.set(ziel, name);
+          const neueLuecken = zaehleLuecken(termineSortiert, terminZuName);
+          if (neueLuecken < besteLuecken) {
+            besteLuecken = neueLuecken;
+            verbessert = true;
+            break;
+          }
+          terminZuName.delete(ziel);
+          terminZuName.set(terminId, name);
+        }
+        if (verbessert) break;
+      }
+    }
+    return besteLuecken;
+  }
+
+  function berechneStundenplan(state, maxProTag) {
+    const termineSortiert = sortiereTermineChronologisch(state.termine);
+    const gueltigeIds = new Set(termineSortiert.map((t) => t.id));
+    const slotIndex = new Map(termineSortiert.map((t, i) => [t.id, i]));
+
+    const kandidaten = new Map();
+    for (const name of state.schueler) {
+      const ids = (state.verfuegbarkeit[name] || []).filter((id) => gueltigeIds.has(id));
+      ids.sort((a, b) => slotIndex.get(a) - slotIndex.get(b));
+      kandidaten.set(name, ids);
+    }
+
+    const idxImTag = new Map();
+    const groesseTag = new Map();
+    for (const gruppe of gruppiereNachDatum(termineSortiert)) {
+      gruppe.forEach((t, i) => {
+        idxImTag.set(t.id, i);
+        groesseTag.set(t.id, gruppe.length);
+      });
+    }
+    const packeVorne = (terminId) => idxImTag.get(terminId);
+    const packeHinten = (terminId) => groesseTag.get(terminId) - 1 - idxImTag.get(terminId);
+
+    // Priorität 1: maximal mögliche Anzahl verplanter SuS ermitteln
+    // (über alle Tage hinweg, ohne Rücksicht auf Tages-Konsolidierung).
+    const maxAnzahl = minCostMatching(state.schueler, kandidaten, termineSortiert, maxProTag, packeVorne).size;
+
+    // Priorität 2: so wenige Tage wie möglich benötigen. Greedy: jeden Tag
+    // versuchsweise ausschliessen; bleibt die maximale Anzahl (Priorität 1)
+    // dabei erhalten, bleibt der Tag ausgeschlossen. Mehrere Durchläufe,
+    // bis sich nichts mehr ändert (Reihenfolge-Effekte abfangen).
+    const alleTage = [...new Set(termineSortiert.map((t) => t.datum))];
+    const ausgeschlosseneTage = new Set();
+    let geaendert = true;
+    while (geaendert) {
+      geaendert = false;
+      for (const datum of alleTage) {
+        if (ausgeschlosseneTage.has(datum)) continue;
+        const testTage = new Set(ausgeschlosseneTage);
+        testTage.add(datum);
+        const testAnzahl = minCostMatching(
+          state.schueler, kandidaten, termineSortiert, maxProTag, packeVorne, testTage
+        ).size;
+        if (testAnzahl === maxAnzahl) {
+          ausgeschlosseneTage.add(datum);
+          geaendert = true;
+        }
+      }
+    }
+
+    // Priorität 3: innerhalb der übrig gebliebenen Tage möglichst wenige
+    // Lücken - beide Packungs-Varianten rechnen, jeweils lokal nachbessern,
+    // dann die Variante mit den wenigsten Lücken übernehmen.
+    let bestes = null;
+    for (const kosten of [packeVorne, packeHinten]) {
+      const zuordnung = minCostMatching(
+        state.schueler, kandidaten, termineSortiert, maxProTag, kosten, ausgeschlosseneTage
+      );
+      const luecken = verbessereLuecken(termineSortiert, zuordnung, kandidaten, maxProTag, ausgeschlosseneTage);
+      if (
+        !bestes ||
+        zuordnung.size > bestes.terminZuName.size ||
+        (zuordnung.size === bestes.terminZuName.size && luecken < bestes.luecken)
+      ) {
+        bestes = { terminZuName: zuordnung, luecken };
+      }
+    }
+
+    // Rückprüfung: Wie viele SuS bekämen ganz ohne Tageslimit einen
+    // angekreuzten Termin? (Für den Hinweis, falls das Limit der Engpass ist.)
+    const ohneLimit = minCostMatching(
+      state.schueler, kandidaten, termineSortiert, Number.MAX_SAFE_INTEGER, packeVorne
+    );
+
+    const verplantNamen = new Set(bestes.terminZuName.values());
+    const nichtVerplant = state.schueler.filter((name) => !verplantNamen.has(name));
+    const genutzteTage = new Set(
+      [...bestes.terminZuName.keys()].map((id) => termineSortiert[slotIndex.get(id)].datum)
+    ).size;
+
+    return {
+      termineSortiert,
+      terminZuName: bestes.terminZuName,
+      nichtVerplant,
+      kandidaten,
+      luecken: bestes.luecken,
+      maxOhneLimit: ohneLimit.size,
+      genutzteTage,
+      tageGesamt: alleTage.length
+    };
+  }
+  // === ALGO-END ===
+
+  // ---------- Merkblatt für Eltern (eigenständiges Druck-Dokument) ----------
+  function merkblattDokument() {
+    const termineSortiert = sortiereTermineChronologisch(state.termine);
+    const gruppen = gruppiereNachDatum(termineSortiert);
+    const seiten = state.schueler.map((name) => {
+      const gruppenHtml = gruppen.map((g) => {
+        const zeilen = g.map((t) =>
+          `<div class="zeile"><span class="box"></span> ${t.start}–${t.ende} Uhr</div>`
+        ).join("");
+        return `<h2>${formatiereDatum(g[0].datum)}</h2>${zeilen}`;
+      }).join("");
+      return `<section class="blatt">
+          <h1>${escapeHtml(state.event.name)}</h1>
+          <p class="untertitel">Terminwunsch-Formular für das Elterngespräch</p>
+          <p class="feld">Kind: <strong>${escapeHtml(name)}</strong></p>
+          ${absaetze(state.texte.merkblattVor)}
+          ${gruppenHtml}
+          <div class="fuss">${absaetze(state.texte.merkblattNach)}</div>
+        </section>`;
+    }).join("");
+    return druckHuelle(`Merkblatt – ${escapeHtml(state.event.name)}`, seiten, "");
+  }
+
+  // ---------- Bestätigungs-Blätter: pro SuS eine Seite mit dem zugeteilten Termin ----------
+  function datumMitWochentag(iso) {
+    try {
+      const wochentag = new Date(iso + "T00:00:00").toLocaleDateString("de-CH", { weekday: "long" });
+      return `${wochentag}, ${formatiereDatum(iso)}`;
+    } catch (e) {
+      return formatiereDatum(iso);
+    }
+  }
+
+  function bestaetigungenDokument() {
+    const { termineSortiert, terminZuName } = letztesErgebnis;
+    const nameZuTermin = new Map();
+    for (const [terminId, name] of terminZuName) {
+      nameZuTermin.set(name, termineSortiert.find((t) => t.id === terminId));
+    }
+    const seiten = state.schueler.map((name) => {
+      const t = nameZuTermin.get(name);
+      const inhalt = t
+        ? `${absaetze(state.texte.bestaetigungVor)}
+           <div class="terminbox">
+             <div class="gross">${datumMitWochentag(t.datum)}</div>
+             <div class="gross">${t.start}–${t.ende} Uhr</div>
+           </div>
+           ${absaetze(state.texte.bestaetigungNach)}`
+        : absaetze(state.texte.bestaetigungAbsage);
+      return `<section class="blatt">
+          <h1>${escapeHtml(state.event.name)}</h1>
+          <p class="untertitel">Termin-Bestätigung Elterngespräch</p>
+          <p class="feld">Kind: <strong>${escapeHtml(name)}</strong></p>
+          ${inhalt}
+          <p class="fuss">Freundliche Grüsse<br>${escapeHtml(state.texte.lehrpersonName)}</p>
+        </section>`;
+    }).join("");
+    return druckHuelle(`Termin-Bestätigungen – ${escapeHtml(state.event.name)}`, seiten, `
+      .terminbox { border: 2px solid #000; padding: 14px 20px; margin: 16px 0; display: inline-block; }
+      .gross { font-size: 19px; font-weight: 700; }
+    `);
+  }
+
+  // ---------- Übersichtsplan für die Lehrperson ----------
+  function uebersichtDokument() {
+    const { termineSortiert, terminZuName, nichtVerplant } = letztesErgebnis;
+    const gruppen = gruppiereNachDatum(termineSortiert);
+    const tageHtml = gruppen.map((g) => {
+      const zeilen = g.map((t) => {
+        const name = terminZuName.get(t.id);
+        return `<tr class="${name ? "" : "frei"}">
+            <td class="zeit">${t.start}–${t.ende}</td>
+            <td>${name ? escapeHtml(name) : "– frei –"}</td>
+          </tr>`;
+      }).join("");
+      return `<h2>${datumMitWochentag(g[0].datum)}</h2>
+        <table><thead><tr><th>Zeit</th><th>SuS</th></tr></thead><tbody>${zeilen}</tbody></table>`;
+    }).join("");
+    const offenHtml = nichtVerplant.length
+      ? `<h2>Noch ohne Termin (manuell abmachen)</h2><ul>${nichtVerplant.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>`
+      : "";
+    const inhalt = `<section class="blatt">
+        <h1>${escapeHtml(state.event.name)}</h1>
+        <p class="untertitel">Übersichtsplan für die Lehrperson</p>
+        ${tageHtml}
+        ${offenHtml}
+      </section>`;
+    return druckHuelle(`Übersichtsplan – ${escapeHtml(state.event.name)}`, inhalt, `
+      table { border-collapse: collapse; width: 100%; max-width: 460px; margin-bottom: 8px; }
+      th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #333; border-bottom: 1.5px solid #000; padding: 4px 8px 4px 0; }
+      td { padding: 5px 8px 5px 0; border-bottom: 1px solid #999; font-size: 15px; }
+      td.zeit { font-weight: 700; white-space: nowrap; width: 120px; }
+      tr.frei td { color: #777; font-style: italic; }
+      ul { margin: 4px 0 0; }
+      li { padding: 2px 0; font-size: 15px; }
+    `);
+  }
+
+  // Gemeinsame Hülle für alle Druck-Dokumente (eigenständiges HTML).
+  function druckHuelle(titel, inhalt, extraCss) {
+    return `<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>${titel}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; margin: 0; }
+  .toolbar { padding: 12px; background: #eee; text-align: center; }
+  .toolbar button { font-size: 15px; padding: 8px 18px; cursor: pointer; }
+  .blatt { padding: 48px 56px; page-break-after: always; }
+  .blatt:last-child { page-break-after: auto; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  .untertitel { margin: 0 0 18px; color: #333; }
+  .feld { font-size: 16px; margin-bottom: 14px; }
+  h2 { font-size: 15px; border-bottom: 1px solid #000; padding-bottom: 3px; margin: 18px 0 6px; }
+  .zeile { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 15px; }
+  .box { display: inline-block; width: 15px; height: 15px; border: 1.6px solid #000; flex-shrink: 0; }
+  .fuss { margin-top: 28px; font-size: 13px; color: #333; }
+  ${extraCss || ""}
+  @media print { .toolbar { display: none; } }
+</style>
+</head>
+<body>
+<div class="toolbar"><button onclick="window.print()">Drucken</button></div>
+${inhalt}
+</body>
+</html>`;
+  }
+
+  function merkblattPruefen() {
+    const errorBox = document.getElementById("merkblatt-error");
+    if (state.termine.length === 0 || state.schueler.length === 0) {
+      errorBox.textContent = "Bitte zuerst mindestens einen Termin und eine/n SuS erfassen.";
+      errorBox.classList.add("visible");
+      return false;
+    }
+    errorBox.classList.remove("visible");
+    errorBox.textContent = "";
+    return true;
+  }
+
+  function ergebnisPruefen() {
+    const errorBox = document.getElementById("plan-print-error");
+    let meldung = "";
+    if (!letztesErgebnis) {
+      meldung = "Bitte zuerst auf \"Termine berechnen\" klicken – gedruckt wird der berechnete Stundenplan.";
+    } else if (!ergebnisIstAktuell) {
+      meldung = "Die Daten wurden seit der letzten Berechnung geändert – bitte zuerst neu berechnen.";
+    }
+    if (meldung) {
+      errorBox.textContent = meldung;
+      errorBox.classList.add("visible");
+      return false;
+    }
+    errorBox.classList.remove("visible");
+    errorBox.textContent = "";
+    return true;
+  }
+
+  // Drucken, je nach Umgebung:
+  // - Lokal geöffnete Datei: Druckdialog direkt über ein verstecktes iframe.
+  // - Eingebettet (z.B. auf claude.ai): Die Sandbox blockiert den Druckdialog
+  //   und teils auch automatisch geöffnete Tabs. Darum erscheint ein sichtbares
+  //   Vorschau-Fenster mit zwei zuverlässigen Wegen: Dokument in neuem Tab
+  //   öffnen (dort drucken) oder als Datei speichern (öffnen und drucken).
+  function druckeHtml(html, dateiname) {
+    const eingebettet = window.top !== window.self;
+    if (eingebettet) {
+      zeigeDruckOverlay(html, dateiname);
+      return;
+    }
+
+    const vorhanden = document.getElementById("print-frame");
+    if (vorhanden) vorhanden.remove();
+    const frame = document.createElement("iframe");
+    frame.id = "print-frame";
+    frame.style.position = "fixed";
+    frame.style.right = "0";
+    frame.style.bottom = "0";
+    frame.style.width = "0";
+    frame.style.height = "0";
+    frame.style.border = "0";
+    frame.srcdoc = html;
+    frame.onload = () => {
+      try {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      } catch (e) {
+        ladeHtmlHerunter(html, dateiname);
+      }
+    };
+    document.body.appendChild(frame);
+  }
+
+  let aktuelleOverlayUrl = null;
+
+  function zeigeDruckOverlay(html, dateiname) {
+    schliesseDruckOverlay();
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    aktuelleOverlayUrl = URL.createObjectURL(blob);
+
+    const overlay = document.createElement("div");
+    overlay.className = "druck-overlay";
+    overlay.id = "druck-overlay";
+    overlay.innerHTML = `
+      <div class="druck-overlay__panel" role="dialog" aria-label="Dokument drucken">
+        <div class="druck-overlay__kopf">
+          <span class="druck-overlay__titel">Dokument bereit</span>
+          <span class="druck-overlay__aktionen">
+            <a href="${aktuelleOverlayUrl}" target="_blank" rel="noopener">In neuem Tab öffnen</a>
+            <a href="${aktuelleOverlayUrl}" download="${dateiname}" class="ghost">Datei speichern</a>
+            <button type="button" class="ghost" id="druck-overlay-schliessen">Schliessen</button>
+          </span>
+        </div>
+        <div class="druck-overlay__hinweis">Im neuen Tab auf «Drucken» klicken. Öffnet kein Tab: «Datei speichern», die Datei öffnen und dort drucken. Klappt beides nicht (z.B. in der Claude-App): unten auf der Seite «Daten exportieren», die App-Datei lokal öffnen, Daten importieren – dort funktioniert das Drucken direkt.</div>
+        <iframe class="druck-overlay__vorschau" title="Vorschau"></iframe>
+      </div>`;
+    document.body.appendChild(overlay);
+    const vorschau = overlay.querySelector(".druck-overlay__vorschau");
+    vorschau.addEventListener("load", () => {
+      // Falls die Umgebung den Druckdialog doch erlaubt, öffnet er sich direkt.
+      try {
+        vorschau.contentWindow.focus();
+        vorschau.contentWindow.print();
+      } catch (e) {
+        // Blockiert - die sichtbaren Knöpfe bleiben als Weg.
+      }
+    }, { once: true });
+    vorschau.srcdoc = html;
+    overlay.querySelector("#druck-overlay-schliessen").addEventListener("click", schliesseDruckOverlay);
+    overlay.addEventListener("click", (ev) => {
+      if (ev.target === overlay) schliesseDruckOverlay();
+    });
+  }
+
+  function schliesseDruckOverlay() {
+    const overlay = document.getElementById("druck-overlay");
+    if (overlay) overlay.remove();
+    if (aktuelleOverlayUrl) {
+      URL.revokeObjectURL(aktuelleOverlayUrl);
+      aktuelleOverlayUrl = null;
+    }
+  }
+
+  function ladeDateiHerunter(inhalt, dateiname, mime) {
+    const blob = new Blob([inhalt], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = dateiname;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  function ladeHtmlHerunter(html, dateiname) {
+    ladeDateiHerunter(html, dateiname, "text/html;charset=utf-8");
+  }
+
+  // ---------- Daten-Export/-Import ----------
+  // Export nutzt, wenn vorhanden, den offiziellen claude.ai-Download-Dialog
+  // (window.claude.downloads) - der funktioniert auch dort, wo die Sandbox
+  // normale Downloads blockiert. JSON ist dort ein erlaubter Dateityp.
+  function zeigeDatenStatus(text, istFehler) {
+    const status = document.getElementById("daten-status");
+    status.textContent = text;
+    status.style.color = istFehler ? "var(--rust)" : "";
+  }
+
+  async function exportiereDaten() {
+    const daten = JSON.stringify(state, null, 2);
+    const dateiname = "elterngespraeche-daten.json";
+    if (window.claude && window.claude.downloads) {
+      try {
+        await window.claude.downloads.save({ filename: dateiname, data: daten });
+        zeigeDatenStatus("Daten exportiert.", false);
+        return;
+      } catch (e) {
+        if (e && e.code === "declined") return; // Nutzer hat den Dialog abgelehnt
+        // Andere Fehler: klassischen Download versuchen.
+      }
+    }
+    ladeDateiHerunter(daten, dateiname, "application/json;charset=utf-8");
+    zeigeDatenStatus("Daten exportiert (Download-Ordner).", false);
+  }
+
+  function importiereDaten(datei) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const geparst = JSON.parse(reader.result);
+        if (!geparst.event || !geparst.termine || !geparst.schueler || !geparst.verfuegbarkeit) {
+          throw new Error("unvollständig");
+        }
+        if (typeof geparst.maxProTag !== "number") geparst.maxProTag = BEISPIEL_DATEN.maxProTag;
+        state = ergaenzeStandardTexte(geparst);
+        letztesErgebnis = null;
+        ergebnisIstAktuell = false;
+        speichereState();
+        render();
+        zeigeDatenStatus(`Daten importiert: ${state.schueler.length} SuS, ${state.termine.length} Termine.`, false);
+      } catch (e) {
+        zeigeDatenStatus("Datei konnte nicht gelesen werden - ist es ein Export aus diesem Planer?", true);
+      }
+    };
+    reader.onerror = () => zeigeDatenStatus("Datei konnte nicht gelesen werden.", true);
+    reader.readAsText(datei);
+  }
+
+  function druckeMerkblatt() {
+    if (!merkblattPruefen()) return;
+    druckeHtml(merkblattDokument(), "merkblatt-elterngespraeche.html");
+  }
+
+  function ladeMerkblattHerunter() {
+    if (!merkblattPruefen()) return;
+    ladeHtmlHerunter(merkblattDokument(), "merkblatt-elterngespraeche.html");
+  }
+
+  // ---------- Rendering: laufend aktuelle Teile (Kopf, Matrix) ----------
+  function render() {
+    const { event, termine, schueler, verfuegbarkeit, maxProTag } = state;
+    const termineSortiert = sortiereTermineChronologisch(termine);
+
+    const nameInput = document.getElementById("event-name-input");
+    if (document.activeElement !== nameInput) nameInput.value = event.name;
+
+    const maxInput = document.getElementById("max-pro-tag");
+    if (document.activeElement !== maxInput) maxInput.value = maxProTag;
+
+    const datumsListe = [...new Set(termineSortiert.map((t) => t.datum))].map(formatiereDatum);
+    document.getElementById("event-meta").textContent = termineSortiert.length
+      ? `${termine.length} Termin(e) über ${datumsListe.length} Tag(e): ${datumsListe.join(", ")}`
+      : "Noch keine Termine erfasst.";
+
+    document.getElementById("matrix-summary").textContent = `${schueler.length} SuS × ${termine.length} Termine`;
+
+    const matrixTable = document.getElementById("matrix-table");
+    if (termineSortiert.length === 0) {
+      matrixTable.innerHTML = `<tr><td class="empty-state">Noch keine Termine erfasst - oben zuerst einen Termin hinzufügen.</td></tr>`;
+    } else {
+      const gruppen = gruppiereNachDatum(termineSortiert);
+      const dateHeaderCells = gruppen.map(
+        (g) => `<th colspan="${g.length}">${formatiereDatum(g[0].datum)}</th>`
+      ).join("");
+      const timeHeaderCells = termineSortiert.map(
+        (t) => `<th>${t.start}–${t.ende}<button type="button" class="terminhead__remove" data-remove-termin="${t.id}" title="Termin entfernen">✕</button></th>`
+      ).join("");
+
+      let bodyRows;
+      if (schueler.length === 0) {
+        bodyRows = `<tr><td class="empty-state">Noch keine SuS erfasst.</td></tr>`;
+      } else {
+        bodyRows = schueler.map((name) => {
+          const verfuegbareIds = new Set(verfuegbarkeit[name] || []);
+          const zellen = termineSortiert.map((t) => {
+            const checked = verfuegbareIds.has(t.id) ? "checked" : "";
+            return `<td class="matrix__cell">
+                <input type="checkbox" data-name="${escapeHtml(name)}" data-termin="${t.id}" ${checked}
+                  aria-label="${escapeHtml(name)} verfügbar am ${formatiereDatum(t.datum)} ${t.start}–${t.ende}" />
+              </td>`;
+          }).join("");
+          return `<tr>
+              <td class="matrix__name"><div class="matrix__name-inner">${escapeHtml(name)}
+                <button type="button" class="icon-btn" data-remove-schueler="${escapeHtml(name)}" title="SuS entfernen">✕</button>
+              </div></td>
+              ${zellen}
+            </tr>`;
+        }).join("");
+      }
+
+      matrixTable.innerHTML = `
+        <thead>
+          <tr><th class="matrix__corner" rowspan="2">SuS</th>${dateHeaderCells}</tr>
+          <tr>${timeHeaderCells}</tr>
+        </thead>
+        <tbody>${bodyRows}</tbody>`;
+    }
+
+    aktualisiereErgebnisAnzeige();
+  }
+
+  // ---------- Rendering: Ergebnis (nur nach "Termine berechnen") ----------
+  function aktualisiereErgebnisAnzeige() {
+    const gesamt = state.schueler.length;
+    const fill = document.getElementById("gauge-fill");
+    const staleBanner = document.getElementById("stale-banner");
+    const summaryBox = document.getElementById("result-summary");
+
+    if (!letztesErgebnis) {
+      document.getElementById("gauge-used").textContent = "–";
+      document.getElementById("gauge-max").textContent = gesamt;
+      fill.style.width = "0%";
+      fill.classList.remove("gauge__fill--luecke");
+      fill.classList.add("gauge__fill--offen");
+      staleBanner.classList.remove("visible");
+      summaryBox.classList.remove("visible");
+
+      document.getElementById("plan-body").innerHTML =
+        `<tr><td colspan="4" class="empty-state">Noch nicht berechnet - klicke oben auf "Termine berechnen".</td></tr>`;
+      document.getElementById("conflict-list").innerHTML =
+        `<li class="empty-state" style="background:none;">Noch nicht berechnet.</li>`;
+      return;
+    }
+
+    const { termineSortiert, terminZuName, nichtVerplant, kandidaten, luecken, maxOhneLimit, genutzteTage, tageGesamt } = letztesErgebnis;
+    const verplant = gesamt - nichtVerplant.length;
+
+    document.getElementById("gauge-used").textContent = verplant;
+    document.getElementById("gauge-max").textContent = gesamt;
+    fill.style.width = gesamt > 0 ? `${(verplant / gesamt) * 100}%` : "0%";
+    fill.classList.remove("gauge__fill--offen");
+    fill.classList.toggle("gauge__fill--luecke", nichtVerplant.length > 0);
+
+    staleBanner.classList.toggle("visible", !ergebnisIstAktuell);
+
+    // Ergebnis-Zusammenfassung inkl. Rückprüfung
+    let text = `${verplant} von ${gesamt} SuS haben einen angekreuzten Termin erhalten – `;
+    text += `mehr ist mit den gesetzten Kreuzen nachweislich nicht möglich (alle Umverteilungen wurden geprüft, SuS mit wenigen Kreuzen automatisch bevorzugt). `;
+    text += `Genutzte Tage: ${genutzteTage} von ${tageGesamt} (so wenige wie möglich). `;
+    text += `Lücken zwischen Terminen: ${luecken}.`;
+    if (nichtVerplant.length > 0) {
+      if (maxOhneLimit > verplant) {
+        text += ` Hinweis: Ohne Tageslimit bekämen ${maxOhneLimit} SuS einen angekreuzten Termin – erhöhe das Limit, falls möglich.`;
+      } else {
+        text += ` Für die übrigen SuS braucht es zusätzliche Termin-Angebote oder weitere Kreuze der Eltern.`;
+      }
+    }
+    summaryBox.textContent = text;
+    summaryBox.classList.toggle("warn", nichtVerplant.length > 0);
+    summaryBox.classList.add("visible");
+
+    const planBody = document.getElementById("plan-body");
+    planBody.innerHTML = termineSortiert.length
+      ? termineSortiert.map((t) => {
+          const name = terminZuName.get(t.id);
+          if (name) {
+            return `<tr>
+                <td>${formatiereDatum(t.datum)}</td>
+                <td class="time-cell">${t.start}–${t.ende} Uhr</td>
+                <td>${escapeHtml(name)}</td>
+                <td><span class="status-chip status-chip--ok">verplant</span></td>
+              </tr>`;
+          }
+          return `<tr class="plan-row--frei">
+              <td>${formatiereDatum(t.datum)}</td>
+              <td class="time-cell">${t.start}–${t.ende} Uhr</td>
+              <td>– frei –</td>
+              <td><span class="status-chip status-chip--frei">frei</span></td>
+            </tr>`;
+        }).join("")
+      : `<tr><td colspan="4" class="empty-state">Noch keine Termine erfasst.</td></tr>`;
+
+    const conflictList = document.getElementById("conflict-list");
+    conflictList.innerHTML = nichtVerplant.length
+      ? nichtVerplant.map((name) => {
+          const ids = kandidaten.get(name) || [];
+          const wunschText = ids.length
+            ? ids.map((id) => {
+                const t = termineSortiert.find((x) => x.id === id);
+                return t ? `${formatiereDatum(t.datum)} ${t.start}–${t.ende}` : id;
+              }).join(", ")
+            : "(keine Termine angekreuzt)";
+          return `<li><strong>${escapeHtml(name)}</strong>
+              <span class="reason">Kein angekreuzter Termin mehr frei – manuell mit den Eltern abmachen. Angekreuzt war: ${escapeHtml(wunschText)}</span>
+            </li>`;
+        }).join("")
+      : `<li class="empty-state" style="background:none;">Keine – alle SuS haben einen angekreuzten Termin erhalten.</li>`;
+  }
+
+  function markiereErgebnisAlsVeraltet() {
+    if (!letztesErgebnis) return;
+    ergebnisIstAktuell = false;
+    document.getElementById("stale-banner").classList.add("visible");
+  }
+
+  // ---------- Formular-Initialisierung ----------
+  function initTerminFormular() {
+    const stundeSelect = document.getElementById("termin-stunde");
+    for (let h = 6; h <= 21; h++) {
+      const option = document.createElement("option");
+      option.value = String(h).padStart(2, "0");
+      option.textContent = String(h).padStart(2, "0");
+      stundeSelect.appendChild(option);
+    }
+    stundeSelect.value = "16";
+    document.getElementById("termin-minute").value = "00";
+    document.getElementById("termin-dauer").value = "30";
+  }
+
+  // ---------- Event-Handling ----------
+  document.getElementById("event-name-input").addEventListener("change", (ev) => {
+    const wert = ev.target.value.trim();
+    state.event.name = wert || state.event.name;
+    speichereState();
+    render();
+  });
+
+  // ---------- Vorlagen-Editor: Brieftexte direkt in der Druck-Ansicht bearbeiten ----------
+  // Die Blätter werden 1:1 im Druck-Layout angezeigt; die anpassbaren
+  // Textbereiche sind contenteditable und werden beim Speichern zurück in
+  // state.texte übernommen (Leerzeile = Absatz, wie in absaetze()).
+  let editorModus = null; // "merkblatt" | "bestaetigung"
+
+  function editierbar(schluessel, mehrzeilig) {
+    return `<div contenteditable="true" data-edit="${schluessel}" ${mehrzeilig ? "" : 'data-einzeilig="1"'}>${absaetze(state.texte[schluessel])}</div>`;
+  }
+
+  function beispielTermin() {
+    const sortiert = sortiereTermineChronologisch(state.termine);
+    return sortiert[0] || { datum: "2026-08-12", start: "15:00", ende: "15:30" };
+  }
+
+  function editorMerkblattHtml() {
+    const sortiert = sortiereTermineChronologisch(state.termine);
+    const gruppen = sortiert.length
+      ? gruppiereNachDatum(sortiert)
+      : [[{ datum: "2026-08-12", start: "15:00", ende: "15:30" }, { datum: "2026-08-12", start: "15:30", ende: "16:00" }]];
+    const gruppenHtml = gruppen.map((g) => {
+      const zeilen = g.map((t) => `<div class="zeile"><span class="box"></span> ${t.start}–${t.ende} Uhr</div>`).join("");
+      return `<h2>${formatiereDatum(g[0].datum)}</h2>${zeilen}`;
+    }).join("");
+    return `<div class="editor-blatt-label">Merkblatt für Eltern (Vorschau mit Platzhalter)</div>
+      <section class="editor-blatt">
+        <h1>${escapeHtml(state.event.name)}</h1>
+        <p class="untertitel">Terminwunsch-Formular für das Elterngespräch</p>
+        <p class="feld">Kind: <strong><span class="platzhalter">(Name des Kindes)</span></strong></p>
+        ${editierbar("merkblattVor", true)}
+        ${gruppenHtml}
+        <div class="fuss">${editierbar("merkblattNach", true)}</div>
+      </section>`;
+  }
+
+  function editorBestaetigungHtml() {
+    const t = beispielTermin();
+    return `<div class="editor-blatt-label">Blatt 1: SuS mit zugeteiltem Termin</div>
+      <section class="editor-blatt">
+        <h1>${escapeHtml(state.event.name)}</h1>
+        <p class="untertitel">Termin-Bestätigung Elterngespräch</p>
+        <p class="feld">Kind: <strong><span class="platzhalter">(Name des Kindes)</span></strong></p>
+        ${editierbar("bestaetigungVor", true)}
+        <div class="terminbox">
+          <div class="gross">${datumMitWochentag(t.datum)}</div>
+          <div class="gross">${t.start}–${t.ende} Uhr</div>
+        </div>
+        ${editierbar("bestaetigungNach", true)}
+        <div class="fuss">Freundliche Grüsse<br>${editierbar("lehrpersonName", false)}</div>
+      </section>
+      <div class="editor-blatt-label">Blatt 2: SuS ohne Termin (falls vorhanden)</div>
+      <section class="editor-blatt">
+        <h1>${escapeHtml(state.event.name)}</h1>
+        <p class="untertitel">Termin-Bestätigung Elterngespräch</p>
+        <p class="feld">Kind: <strong><span class="platzhalter">(Name des Kindes)</span></strong></p>
+        ${editierbar("bestaetigungAbsage", true)}
+        <div class="fuss">Freundliche Grüsse<br>${editierbar("lehrpersonName", false)}</div>
+      </section>`;
+  }
+
+  function oeffneEditor(modus) {
+    editorModus = modus;
+    document.getElementById("editor-titel").textContent =
+      modus === "merkblatt" ? "Merkblatt bearbeiten" : "Termin-Bestätigung bearbeiten";
+    document.getElementById("editor-flaeche").innerHTML =
+      modus === "merkblatt" ? editorMerkblattHtml() : editorBestaetigungHtml();
+    document.getElementById("editor-overlay").hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function schliesseEditor() {
+    document.getElementById("editor-overlay").hidden = true;
+    document.getElementById("editor-flaeche").innerHTML = "";
+    document.body.style.overflow = "";
+    editorModus = null;
+  }
+
+  // contenteditable-Inhalt zurück in das gespeicherte Textformat wandeln.
+  function bereichZuText(el) {
+    let text = el.innerText.replace(/\u00a0/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+    if (el.dataset.einzeilig) text = text.replace(/\s*\n\s*/g, " ");
+    return text;
+  }
+
+  // Kommt derselbe Textbereich mehrfach vor (Unterschrift auf beiden
+  // Blättern), werden die Kopien beim Tippen synchron gehalten.
+  document.getElementById("editor-flaeche").addEventListener("input", (ev) => {
+    const quelle = ev.target.closest("[data-edit]");
+    if (!quelle) return;
+    document.querySelectorAll(`[data-edit="${quelle.dataset.edit}"]`).forEach((el) => {
+      if (el !== quelle) el.innerHTML = quelle.innerHTML;
+    });
+  });
+
+  document.getElementById("editor-speichern-btn").addEventListener("click", () => {
+    const gesehen = new Set();
+    document.querySelectorAll("#editor-flaeche [data-edit]").forEach((el) => {
+      const schluessel = el.dataset.edit;
+      if (gesehen.has(schluessel)) return;
+      gesehen.add(schluessel);
+      const text = bereichZuText(el);
+      state.texte[schluessel] = text || STANDARD_TEXTE[schluessel];
+    });
+    speichereState();
+    schliesseEditor();
+  });
+
+  document.getElementById("editor-abbrechen-btn").addEventListener("click", schliesseEditor);
+
+  document.getElementById("editor-reset-btn").addEventListener("click", () => {
+    if (!confirm("Texte dieser Vorlage auf den Standard zurücksetzen?")) return;
+    const schluesselProModus = editorModus === "merkblatt"
+      ? ["merkblattVor", "merkblattNach"]
+      : ["bestaetigungVor", "bestaetigungNach", "bestaetigungAbsage", "lehrpersonName"];
+    for (const s of schluesselProModus) state.texte[s] = STANDARD_TEXTE[s];
+    speichereState();
+    oeffneEditor(editorModus);
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && !document.getElementById("editor-overlay").hidden) schliesseEditor();
+  });
+
+  document.getElementById("merkblatt-texte-btn").addEventListener("click", () => oeffneEditor("merkblatt"));
+  document.getElementById("bestaetigung-texte-btn").addEventListener("click", () => oeffneEditor("bestaetigung"));
+
+  document.getElementById("termin-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const form = ev.target;
+    const datum = form.elements.datum.value;
+    const start = `${form.elements.stunde.value}:${form.elements.minute.value}`;
+    const dauer = parseInt(form.elements.dauer.value, 10);
+
+    const fehler = [];
+    if (!datum) fehler.push("Datum ist erforderlich.");
+    if (![15, 30, 45, 60].includes(dauer)) fehler.push("Bitte eine gültige Dauer wählen.");
+
+    let ende = null;
+    if (!fehler.length) {
+      ende = addiereMinuten(start, dauer);
+      const existiertSchon = state.termine.some((t) => t.datum === datum && t.start === start && t.ende === ende);
+      if (existiertSchon) fehler.push("Dieser Termin (Datum + Zeit) existiert bereits.");
+    }
+
+    const errorBox = document.getElementById("termin-error");
+    if (fehler.length) {
+      errorBox.innerHTML = `<ul>${fehler.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul>`;
+      errorBox.classList.add("visible");
+      return;
+    }
+    errorBox.classList.remove("visible");
+    errorBox.innerHTML = "";
+
+    state.termine.push({ id: neueTerminId(), datum, start, ende });
+    speichereState();
+    form.elements.datum.value = datum; // Datum stehen lassen für den nächsten Slot am selben Tag
+    markiereErgebnisAlsVeraltet();
+    render();
+  });
+
+  document.getElementById("schueler-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const form = ev.target;
+    const name = form.elements.name.value.trim();
+
+    const errorBox = document.getElementById("schueler-error");
+    const fehler = [];
+    if (!name) fehler.push("Bitte einen Namen angeben.");
+    else if (state.schueler.includes(name)) fehler.push(`"${name}" existiert bereits.`);
+
+    if (fehler.length) {
+      errorBox.innerHTML = `<ul>${fehler.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul>`;
+      errorBox.classList.add("visible");
+      return;
+    }
+    errorBox.classList.remove("visible");
+    errorBox.innerHTML = "";
+
+    state.schueler.push(name);
+    state.verfuegbarkeit[name] = [];
+    speichereState();
+    form.reset();
+    markiereErgebnisAlsVeraltet();
+    render();
+  });
+
+  document.getElementById("matrix-table").addEventListener("change", (ev) => {
+    const cb = ev.target.closest("input[type='checkbox'][data-name][data-termin]");
+    if (!cb) return;
+    const name = cb.dataset.name;
+    const terminId = cb.dataset.termin;
+    const liste = state.verfuegbarkeit[name] || (state.verfuegbarkeit[name] = []);
+    const idx = liste.indexOf(terminId);
+    if (cb.checked && idx === -1) liste.push(terminId);
+    if (!cb.checked && idx !== -1) liste.splice(idx, 1);
+    speichereState();
+    markiereErgebnisAlsVeraltet();
+  });
+
+  document.getElementById("matrix-table").addEventListener("click", (ev) => {
+    const removeTermin = ev.target.closest("[data-remove-termin]");
+    const removeSchueler = ev.target.closest("[data-remove-schueler]");
+    if (removeTermin) {
+      const id = removeTermin.getAttribute("data-remove-termin");
+      state.termine = state.termine.filter((t) => t.id !== id);
+      for (const name of state.schueler) {
+        const liste = state.verfuegbarkeit[name];
+        if (liste) {
+          const idx = liste.indexOf(id);
+          if (idx !== -1) liste.splice(idx, 1);
+        }
+      }
+      speichereState();
+      markiereErgebnisAlsVeraltet();
+      render();
+    } else if (removeSchueler) {
+      const name = removeSchueler.getAttribute("data-remove-schueler");
+      state.schueler = state.schueler.filter((n) => n !== name);
+      delete state.verfuegbarkeit[name];
+      speichereState();
+      markiereErgebnisAlsVeraltet();
+      render();
+    }
+  });
+
+  document.getElementById("berechnen-btn").addEventListener("click", () => {
+    const maxInput = document.getElementById("max-pro-tag");
+    const maxProTag = parseInt(maxInput.value, 10);
+    if (!Number.isFinite(maxProTag) || maxProTag < 1) {
+      maxInput.focus();
+      return;
+    }
+    state.maxProTag = maxProTag;
+    speichereState();
+    letztesErgebnis = berechneStundenplan(state, maxProTag);
+    ergebnisIstAktuell = true;
+    aktualisiereErgebnisAnzeige();
+  });
+
+  document.getElementById("print-btn").addEventListener("click", druckeMerkblatt);
+  document.getElementById("download-btn").addEventListener("click", ladeMerkblattHerunter);
+
+  document.getElementById("best-print-btn").addEventListener("click", () => {
+    if (ergebnisPruefen()) druckeHtml(bestaetigungenDokument(), "termin-bestaetigungen.html");
+  });
+  document.getElementById("best-download-btn").addEventListener("click", () => {
+    if (ergebnisPruefen()) ladeHtmlHerunter(bestaetigungenDokument(), "termin-bestaetigungen.html");
+  });
+  document.getElementById("uebersicht-print-btn").addEventListener("click", () => {
+    if (ergebnisPruefen()) druckeHtml(uebersichtDokument(), "uebersichtsplan-elterngespraeche.html");
+  });
+  document.getElementById("uebersicht-download-btn").addEventListener("click", () => {
+    if (ergebnisPruefen()) ladeHtmlHerunter(uebersichtDokument(), "uebersichtsplan-elterngespraeche.html");
+  });
+
+  document.getElementById("export-btn").addEventListener("click", exportiereDaten);
+  document.getElementById("import-btn").addEventListener("click", () => {
+    document.getElementById("import-input").click();
+  });
+  document.getElementById("import-input").addEventListener("change", (ev) => {
+    const datei = ev.target.files && ev.target.files[0];
+    if (datei) importiereDaten(datei);
+    ev.target.value = "";
+  });
+
+  document.getElementById("reset-btn").addEventListener("click", () => {
+    state = structuredClone(BEISPIEL_DATEN);
+    letztesErgebnis = null;
+    ergebnisIstAktuell = false;
+    document.getElementById("termin-error").classList.remove("visible");
+    document.getElementById("schueler-error").classList.remove("visible");
+    document.getElementById("merkblatt-error").classList.remove("visible");
+    document.getElementById("plan-print-error").classList.remove("visible");
+    speichereState();
+    render();
+  });
+
+  initTerminFormular();
+  render();
+</script>
